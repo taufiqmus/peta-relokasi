@@ -218,6 +218,8 @@ def main():
     ap.add_argument("--basemap", action="store_true", help="ekstrak peta dasar PMTiles (butuh CLI pmtiles)")
     ap.add_argument("--basemap-source", help="URL/path PMTiles sumber (default: build Protomaps terbaru)")
     ap.add_argument("--name", help="ganti nama wilayah (mis. untuk uji)")
+    ap.add_argument("--overpass-url", default=os.environ.get("OVERPASS_URL"),
+                    help="endpoint Overpass lain bila server utama penuh, mis. https://maps.mail.ru/osm/tools/overpass/api")
     args = ap.parse_args()
 
     cfg_path = Path(args.config).resolve()
@@ -231,6 +233,10 @@ def main():
     ox.settings.use_cache = True
     ox.settings.cache_folder = str(ROOT / ".cache" / "osmnx")
     ox.settings.requests_timeout = 600
+    # endpoint /status Overpass sering menggantung; tanpa ini osmnx menunggu requests_timeout per sub-kueri
+    ox.settings.overpass_rate_limit = False
+    if args.overpass_url:
+        ox.settings.overpass_url = args.overpass_url.rstrip("/")
     ox.settings.log_console = False
 
     region = load_area(cfg, base)

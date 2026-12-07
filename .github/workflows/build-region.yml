@@ -11,6 +11,9 @@ on:
         description: "Sertakan peta dasar PMTiles"
         type: boolean
         default: true
+      overpass:
+        description: "Endpoint Overpass (server utama overpass-api.de sering penuh)"
+        default: https://maps.mail.ru/osm/tools/overpass/api
 
 permissions:
   contents: write
@@ -47,6 +50,8 @@ jobs:
           restore-keys: cache-${{ inputs.region }}-
 
       - name: Bangun data
+        env:
+          OVERPASS_URL: ${{ inputs.overpass }}
         run: |
           python pipeline/build_region.py regions/${{ inputs.region }}.json ${{ inputs.basemap && '--basemap' || '' }}
           du -sh site/data/*

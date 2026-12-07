@@ -21,7 +21,7 @@
     "name": "Tahun depan: GK saja",
     "home": { "name": "Kentungan (rumah sekarang)", "lat": -7.7555, "lng": 110.3838 },
     "anchors": [
-      { "name": "Kampus UNY Semanu", "lat": -8.0100, "lng": 110.6250, "freq": 4 },
+      { "name": "Kampus UNY Semanu", "lat": -7.99465, "lng": 110.62420, "freq": 4 },
       { "name": "Kartasura (dekat UMS)", "lat": -7.5570, "lng": 110.7680, "freq": 1.5 },
       { "name": "Undangan Jogja (UNY Karangmalang)", "lat": -7.7710, "lng": 110.3870, "freq": 1 },
       { "name": "UGM (S3)", "lat": -7.7665, "lng": 110.3765, "freq": 1 },

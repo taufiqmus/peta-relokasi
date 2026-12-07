@@ -35,7 +35,15 @@ python pipeline/build_region.py regions/diy.json --basemap   # --basemap butuh C
 python tools/serve.py                                       # buka http://localhost:8000
 ```
 
-Proses pertama untuk DIY butuh beberapa menit. Data jalan diunduh dari Overpass dan DEM dari AWS (keduanya gratis), lalu disimpan di `.cache/`.
+Proses pertama untuk DIY butuh sekitar 30 menit. Data jalan diunduh dari Overpass dan DEM dari AWS (keduanya gratis), lalu disimpan di `.cache/`. Proses berikutnya memakai cache dan jauh lebih cepat.
+
+Server Overpass utama (overpass-api.de) sering penuh. Bila build tertahan atau gagal dengan 502/504, pakai server lain:
+
+```bash
+python pipeline/build_region.py regions/diy.json --overpass-url https://maps.mail.ru/osm/tools/overpass/api
+```
+
+Bisa juga lewat variabel lingkungan `OVERPASS_URL`. Workflow "Bangun wilayah" memakai server ini secara bawaan.
 
 **Uji tanpa internet** (data jalan sintetis berbentuk grid, hanya untuk memastikan semuanya jalan):
 
@@ -74,6 +82,7 @@ Buat `regions/<nama>.json`. Contoh minimal (lihat juga `regions/contoh-bandung.j
 | `buffer_km` | Jalan lengkap diambil sampai sejauh ini di luar batas wilayah (default 5). |
 | `context_km` | Jalan utama diambil sampai sejauh ini. Isi ini supaya titik tujuan di luar wilayah tetap terjangkau (DIY memakai 45 km agar Solo masuk). |
 | `speeds` | Ganti kecepatan rata-rata per kelas jalan, mis. `{"motor": {"primary": 40}}`. Untuk motor, `motorway: 0` artinya dilarang masuk tol. |
+| `calibration` | Rute dengan waktu nyata untuk kalibrasi: `[{"name","from":[lat,lng],"to":[lat,lng],"minutes","vehicle"}]`. Dipakai `tools/kalibrasi.py`, tidak memengaruhi build. |
 | `poi` | Ganti kategori fasilitas beserta tag OSM-nya. Default: rumah sakit, klinik, pasar/swalayan, SPBU, tempat ibadah, sekolah. |
 | `density` | Sumber kepadatan penduduk: `{"raster": "path/worldpop.tif"}` atau `{"geojson": ..., "property": ...}`. Tanpa ini dipakai proksi kerapatan persimpangan. |
 | `layers` | Layer tambahan dari GeoJSON poligon: `{"key","label","geojson","property","good":"low"/"high","note"}`. |
@@ -88,6 +97,24 @@ Buat `regions/<nama>.json`. Contoh minimal (lihat juga `regions/contoh-bandung.j
 osmium extract -b 109.9,-8.3,111.0,-7.4 java-latest.osm.pbf -o .cache/region.osm
 python pipeline/build_region.py regions/x.json --osm-file .cache/region.osm
 ```
+
+## Kalibrasi kecepatan
+
+```bash
+python tools/kalibrasi.py regions/diy.json --fit
+```
+
+Skrip ini merutekan setiap pasangan di `calibration` persis seperti worker di browser, lalu menampilkan waktu model, waktu nyata, km per kelas jalan, dan total tanjakan. `--fit` mengusulkan satu faktor pengali untuk semua kecepatan. Satu faktor dipilih karena rute antarkota hampir seluruhnya lewat trunk dan primary, jadi beberapa rute saja tidak cukup untuk menaksir kecepatan tiap kelas secara terpisah. Kecepatan dibaca dari config, jadi hasilnya bisa dicek tanpa build ulang. Setelah config diubah, build ulang (dengan `--basemap` bila peta dasar dipakai) supaya `meta.json` ikut berubah.
+
+Kalibrasi DIY (motor, 3 rute dari Kentungan, faktor 0,843 dari kecepatan bawaan):
+
+| Rute | Nyata | Sebelum | Sesudah |
+|---|---|---|---|
+| Kampus UNY Semanu | 80 mnt | 61 mnt (-24%) | 72 mnt (-10%) |
+| Kartasura | 85 mnt | 73 mnt (-15%) | 86 mnt (+1%) |
+| Wates | 50 mnt | 45 mnt (-9%) | 54 mnt (+8%) |
+
+Rute Semanu menanjak sekitar 530 m (rute lain sekitar 150 m), jadi sisa galatnya kemungkinan dari tanjakan Patuk, yang tidak bisa diwakili kecepatan per kelas jalan. Kecepatan mobil diskalakan dengan faktor yang sama tetapi belum diverifikasi dengan waktu nyata.
 
 ## Format data
 

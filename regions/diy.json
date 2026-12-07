@@ -7,6 +7,10 @@
   "context_km": 45,
   "currency": { "symbol": "Rp", "locale": "id-ID" },
   "fuel_price": 10000,
+  "speeds": {
+    "motor": { "motorway": 0, "trunk": 42, "primary": 38, "secondary": 32, "tertiary": 27, "unclassified": 22, "residential": 17, "service": 13, "living_street": 8, "track": 10, "other": 15 },
+    "mobil": { "motorway": 67, "trunk": 42, "primary": 37, "secondary": 30, "tertiary": 25, "unclassified": 20, "residential": 15, "service": 10, "living_street": 7, "track": 7, "other": 13 }
+  },
   "density": { "geojson": "diy/kapanewon_diy.geojson", "property": "kepadatan" },
   "admin_names": { "geojson": "diy/kapanewon_diy.geojson", "property": "kapanewon" },
   "layers": [
@@ -27,5 +31,10 @@
       { "name": "UGM (S3)", "lat": -7.7665, "lng": 110.3765, "freq": 1 },
       { "name": "Main ke kota Jogja", "lat": -7.7930, "lng": 110.3655, "freq": 0.5 }
     ]
-  }
+  },
+  "calibration": [
+    { "name": "Kentungan ke Kampus UNY Semanu", "from": [-7.7555, 110.3838], "to": [-7.99465, 110.62420], "minutes": 80, "vehicle": "motor" },
+    { "name": "Kentungan ke Kartasura", "from": [-7.7555, 110.3838], "to": [-7.5570, 110.7680], "minutes": 85, "vehicle": "motor" },
+    { "name": "Kentungan ke Wates", "from": [-7.7555, 110.3838], "to": [-7.85821, 110.15759], "minutes": 50, "vehicle": "motor" }
+  ]
 }

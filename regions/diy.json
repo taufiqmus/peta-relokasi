@@ -22,19 +22,18 @@
     { "key": "sewa", "label": "Kontrakan murah", "geojson": "diy/kapanewon_diy.geojson", "property": "sewa_juta", "good": "low", "unit": "juta/bln", "note": "estimasi" }
   ],
   "scenario": {
-    "name": "Tahun depan: GK saja",
-    "home": { "name": "Kentungan (rumah sekarang)", "lat": -7.7555, "lng": 110.3838 },
+    "name": "Contoh: pekerja kantoran di Kota Yogyakarta",
+    "home": { "name": "Rumah sekarang (contoh: Godean)", "lat": -7.76609, "lng": 110.29071 },
     "anchors": [
-      { "name": "Kampus UNY Semanu", "lat": -7.99465, "lng": 110.62420, "freq": 4 },
-      { "name": "Kartasura (dekat UMS)", "lat": -7.5570, "lng": 110.7680, "freq": 1.5 },
-      { "name": "Undangan Jogja (UNY Karangmalang)", "lat": -7.7710, "lng": 110.3870, "freq": 1 },
-      { "name": "UGM (S3)", "lat": -7.7665, "lng": 110.3765, "freq": 1 },
-      { "name": "Main ke kota Jogja", "lat": -7.7930, "lng": 110.3655, "freq": 0.5 }
+      { "name": "Kantor (contoh: Balai Kota Yogyakarta)", "lat": -7.80037, "lng": 110.39117, "freq": 5 },
+      { "name": "Kuliah malam (contoh: UGM)", "lat": -7.76499, "lng": 110.37827, "freq": 2 },
+      { "name": "Belanja (contoh: Pasar Beringharjo)", "lat": -7.79870, "lng": 110.36550, "freq": 1 },
+      { "name": "Keluarga (contoh: Wonosari)", "lat": -7.96504, "lng": 110.60080, "freq": 0.5 }
     ]
   },
   "calibration": [
-    { "name": "Kentungan ke Kampus UNY Semanu", "from": [-7.7555, 110.3838], "to": [-7.99465, 110.62420], "minutes": 80, "vehicle": "motor" },
-    { "name": "Kentungan ke Kartasura", "from": [-7.7555, 110.3838], "to": [-7.5570, 110.7680], "minutes": 85, "vehicle": "motor" },
-    { "name": "Kentungan ke Wates", "from": [-7.7555, 110.3838], "to": [-7.85821, 110.15759], "minutes": 50, "vehicle": "motor" }
+    { "name": "Jl. Kaliurang km 5,5 ke Kampus UNY Semanu", "from": [-7.7555, 110.3838], "to": [-7.99465, 110.62420], "minutes": 80, "vehicle": "motor" },
+    { "name": "Jl. Kaliurang km 5,5 ke Kartasura", "from": [-7.7555, 110.3838], "to": [-7.5570, 110.7680], "minutes": 85, "vehicle": "motor" },
+    { "name": "Jl. Kaliurang km 5,5 ke Wates", "from": [-7.7555, 110.3838], "to": [-7.85821, 110.15759], "minutes": 50, "vehicle": "motor" }
   ]
 }

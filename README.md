@@ -106,7 +106,7 @@ python tools/kalibrasi.py regions/diy.json --fit
 
 Skrip ini merutekan setiap pasangan di `calibration` persis seperti worker di browser, lalu menampilkan waktu model, waktu nyata, km per kelas jalan, dan total tanjakan. `--fit` mengusulkan satu faktor pengali untuk semua kecepatan. Satu faktor dipilih karena rute antarkota hampir seluruhnya lewat trunk dan primary, jadi beberapa rute saja tidak cukup untuk menaksir kecepatan tiap kelas secara terpisah. Kecepatan dibaca dari config, jadi hasilnya bisa dicek tanpa build ulang. Setelah config diubah, build ulang (dengan `--basemap` bila peta dasar dipakai) supaya `meta.json` ikut berubah.
 
-Kalibrasi DIY (motor, 3 rute dari Kentungan, faktor 0,843 dari kecepatan bawaan):
+Kalibrasi DIY (motor, 3 rute dari Jl. Kaliurang km 5,5, faktor 0,843 dari kecepatan bawaan):
 
 | Rute | Nyata | Sebelum | Sesudah |
 |---|---|---|---|

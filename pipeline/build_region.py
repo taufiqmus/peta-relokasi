@@ -385,7 +385,8 @@ def main():
         "h3_res": res, "classes": CLASSES,
         "speeds": {p: {**DEFAULT_SPEEDS[p], **cfg.get("speeds", {}).get(p, {})} for p in DEFAULT_SPEEDS},
         "currency": cfg.get("currency", {"symbol": "Rp", "locale": "id-ID"}),
-        "fuel_price": cfg.get("fuel_price", 10000),
+        "fuel_price": cfg.get("fuel_price", 10000),  # angka, atau {"motor": .., "mobil": ..}
+        "vot": cfg.get("vot", 25000),
         "poi": poi_meta, "places": places, "layers": layers_meta,
         "density_kind": dens_kind, "has_elev": dem is not None,
         "scenario": cfg.get("scenario"), "basemap": basemap,

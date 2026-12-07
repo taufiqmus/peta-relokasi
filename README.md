@@ -88,7 +88,8 @@ Buat `regions/<nama>.json`. Contoh minimal (lihat juga `regions/contoh-bandung.j
 | `layers` | Layer tambahan dari GeoJSON poligon: `{"key","label","geojson","property","good":"low"/"high","note"}`. |
 | `admin_names` | GeoJSON berisi nama wilayah administratif, untuk label peringkat. |
 | `scenario` | Titik tujuan dan rumah pembanding bawaan. |
-| `currency`, `fuel_price` | Simbol mata uang, locale, dan harga BBM per liter. |
+| `currency`, `fuel_price` | Simbol mata uang, locale, dan harga BBM per liter. `fuel_price` boleh satu angka atau per kendaraan, mis. `{"motor": 10000, "mobil": 15950}`. |
+| `vot` | Nilai waktu bawaan per jam (default 25000). DIY memakai 16000, sekitar UMK 2026 Kota Yogyakarta dibagi 173 jam kerja per bulan. |
 | `basemap_maxzoom` | Zoom maksimum peta dasar (default 14, otomatis diturunkan bila file > 95 MB). |
 
 **Wilayah besar** (satu pulau atau negara): Overpass bisa menolak permintaan yang terlalu besar. Unduh ekstrak dari Geofabrik, potong dengan osmium, lalu pakai `--osm-file`:

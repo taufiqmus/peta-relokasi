@@ -6,7 +6,8 @@
   "buffer_km": 5,
   "context_km": 45,
   "currency": { "symbol": "Rp", "locale": "id-ID" },
-  "fuel_price": 10000,
+  "fuel_price": { "motor": 10000, "mobil": 15950 },
+  "vot": 16000,
   "speeds": {
     "motor": { "motorway": 0, "trunk": 42, "primary": 38, "secondary": 32, "tertiary": 27, "unclassified": 22, "residential": 17, "service": 13, "living_street": 8, "track": 10, "other": 15 },
     "mobil": { "motorway": 67, "trunk": 42, "primary": 37, "secondary": 30, "tertiary": 25, "unclassified": 20, "residential": 15, "service": 10, "living_street": 7, "track": 7, "other": 13 }

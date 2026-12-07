@@ -6,6 +6,8 @@ const VEH = { motor: { kmpl: 45, mpk: 200, mass: 200, kcal: 170 }, mobil: { kmpl
 const POI_W = { hospital: 10, market: 5, clinic: 3, fuel: 2, worship: 2, school: 2 };
 const STOPS_L = ['#f6f3e8', '#e9dca8', '#9fd3c1', '#2a9d8f', '#0b6e78', '#083a4a'];
 const STOPS_D = ['#1a2026', '#2d3e45', '#2f6e6e', '#3aa59a', '#9fe0c8', '#f3f7d9'];
+// harga BBM bawaan per kendaraan; meta.fuel_price boleh angka atau {motor, mobil}
+const fuelFor = v => { const f = META.fuel_price; return (f && typeof f === 'object' ? f[v] ?? f.motor : f) || 10000; };
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 
 let REG = null, META = null, CELLS = null, FEATS = null, AREA = null, map = null, worker = null, pmProto = null;
@@ -50,8 +52,8 @@ function defaults() {
   for (const [k, , d] of factorList()) { w[k] = d; on[k] = true; }
   return {
     anchors: (sc.anchors || []).map(a => ({ name: a.name, lat: a.lat, lng: a.lng, freq: a.freq ?? 1 })),
-    home: sc.home ? { ...sc.home } : null, veh: 'motor', kmpl: 45, fuel: META.fuel_price || 10000, mpk: 200,
-    vot: 25000, maxmin: 60, tol: 8, vibe: 35, w, on,
+    home: sc.home ? { ...sc.home } : null, veh: 'motor', kmpl: 45, fuel: fuelFor('motor'), mpk: 200,
+    vot: META.vot || 25000, maxmin: 60, tol: 8, vibe: 35, w, on,
   };
 }
 const key = s => `relokasi:${REG}:${s}`;
@@ -360,7 +362,7 @@ $('anchors').addEventListener('change', e => { if (e.target.dataset.k === 'name'
 $('anchors').addEventListener('click', e => { const d = e.target.dataset.del; if (d == null) return; S.anchors.splice(+d, 1); renderAnchors(); route(); });
 $('addbtn').onclick = () => { adding = 'anchor'; $('addhint').textContent = 'Ketuk peta untuk menaruh titik tujuan'; $('addhint').style.display = 'block'; $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 $('homebtn').onclick = () => { adding = 'home'; $('addhint').textContent = 'Ketuk peta untuk menaruh rumah sekarang'; $('addhint').style.display = 'block'; $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-$('veh').onclick = e => { const v = e.target.dataset.v; if (!v) return; S.veh = v; S.kmpl = VEH[v].kmpl; S.mpk = VEH[v].mpk; syncInputs(); route(); };
+$('veh').onclick = e => { const v = e.target.dataset.v; if (!v) return; S.veh = v; S.kmpl = VEH[v].kmpl; S.mpk = VEH[v].mpk; S.fuel = fuelFor(v); syncInputs(); route(); };
 for (const k of ['kmpl', 'fuel', 'mpk', 'vot', 'maxmin', 'tol', 'vibe']) $(k).addEventListener('input', e => {
   S[k] = +e.target.value || 0; $('tolv').textContent = S.tol + '%'; $('vibev').textContent = S.vibe < 30 ? 'sepi' : S.vibe < 65 ? 'sedang' : 'ramai';
   if (R) { computeMetrics(); draw(); } save();

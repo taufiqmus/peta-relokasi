@@ -1,0 +1,60 @@
+name: Bangun wilayah
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "Nama file config di folder regions/ tanpa .json (mis. diy)"
+        required: true
+        default: diy
+      basemap:
+        description: "Sertakan peta dasar PMTiles"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+
+      - name: Pasang dependensi
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Pasang CLI pmtiles
+        if: ${{ inputs.basemap }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz' -O pmtiles.tgz
+          tar xzf pmtiles.tgz pmtiles && sudo mv pmtiles /usr/local/bin/ && pmtiles version || true
+
+      - name: Cache unduhan (Overpass, DEM)
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: cache-${{ inputs.region }}-${{ hashFiles(format('regions/{0}.json', inputs.region)) }}
+          restore-keys: cache-${{ inputs.region }}-
+
+      - name: Bangun data
+        run: |
+          python pipeline/build_region.py regions/${{ inputs.region }}.json ${{ inputs.basemap && '--basemap' || '' }}
+          du -sh site/data/*
+
+      - name: Commit hasil
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          git commit -m "Data wilayah ${{ inputs.region }}" || echo "tidak ada perubahan"
+          git push

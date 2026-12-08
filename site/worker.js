@@ -48,6 +48,10 @@ function nearest(la, ln) {
     }
     if (best >= 0 && r * c * 111320 > Math.sqrt(bd) * 111320 + c * 111320) break;
   }
+  if (best < 0) for (let i = 0; i < G.n; i++) { // tujuan sangat jauh dari graf: cari menyeluruh
+    const y = G.lat[i] / 1e6 - la, x = (G.lng[i] / 1e6 - ln) * k, d = y * y + x * x;
+    if (d < bd) { bd = d; best = i; }
+  }
   return { node: best, dist: Math.sqrt(bd) * 111320 };
 }
 
@@ -91,16 +95,20 @@ function dijkstra(sources, edgeT, reverse, withExtra) {
 }
 
 const SNAP_F = 1.3, SNAP_V = 15 / 3.6; // jalan kaki/gang ke node terdekat: faktor kelokan, m/s
+const FAR_M = 2000; // titik tujuan lebih jauh dari ini dari graf dianggap di luar jangkauan data
+// sisa jarak ke tujuan di luar graf: 2 km pertama sebagai jalan kecil, selebihnya garis lurus x 1,3 pada kecepatan antarkota
+const anchorSnapT = (d, farV) => d <= FAR_M ? d * SNAP_F / SNAP_V : FAR_M * SNAP_F / SNAP_V + (d - FAR_M) * SNAP_F / farV;
 
 function route(msg) {
   const sp = msg.speeds; // km/jam per kelas
+  const farV = (msg.farSpeed > 0 ? msg.farSpeed : 40) / 3.6;
   const edgeT = new Float32Array(G.m);
   for (let e = 0; e < G.m; e++) { const v = sp[G.cls[e]]; edgeT[e] = v > 0 ? G.len[e] / (v / 3.6) : Infinity; }
   const nc = cellNode.length, out = { anchors: [], poi: {}, home: null };
   const homeSnap = msg.home ? nearest(msg.home.lat, msg.home.lng) : null;
   const homeA = [];
   for (const a of msg.anchors) {
-    const s = nearest(a.lat, a.lng), st = s.dist * SNAP_F / SNAP_V;
+    const s = nearest(a.lat, a.lng), st = anchorSnapT(s.dist, farV);
     const f = dijkstra([[s.node, st]], edgeT, false, true), b = dijkstra([[s.node, st]], edgeT, true, true);
     const tOut = new Float32Array(nc), tRT = new Float32Array(nc), km = new Float32Array(nc), climb = new Float32Array(nc);
     const add = (node, snap) => { const ct = snap * SNAP_F / SNAP_V; return [(f.T[node] + ct) / 60, (f.T[node] + b.T[node] + 2 * ct) / 60, (f.D[node] + b.D[node] + 2 * (snap + s.dist) * SNAP_F) / 1000, f.U[node] + b.U[node]]; };

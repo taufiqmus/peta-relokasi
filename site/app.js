@@ -180,7 +180,7 @@ async function route() {
     const sp = META.speeds[S.veh]; const speeds = META.classes.map(c => sp[c] ?? 0);
     const poi = {}; for (const [k, p] of Object.entries(META.poi || {})) if (p.count) poi[k] = p.nodes;
     const anchors = S.anchors.filter(a => a.freq > 0 || true).map(a => ({ lat: a.lat, lng: a.lng }));
-    R = await call({ type: 'route', speeds, anchors, poi, home: S.home });
+    R = await call({ type: 'route', speeds, anchors, poi, home: S.home, farSpeed: sp.trunk });
     computeMetrics(); draw(); renderAnchors();
   } catch (e) { console.error(e); $('finding').textContent = 'Gagal menghitung rute'; $('sub').textContent = String(e.message || e); }
   running = false; $('busy').style.display = 'none';
@@ -290,7 +290,7 @@ function draw() {
 
 function openPopup(i, lngLat) {
   const m = M[i]; if (!m) return;
-  const rows = S.anchors.map((a, j) => `<tr><td>${j + 1}. ${esc(a.name)}</td><td class="n">${num(R.anchors[j].km[i] / 2, 1)} km</td><td class="n">${Math.round(R.anchors[j].tOut[i])} mnt</td></tr>`).join('');
+  const rows = S.anchors.map((a, j) => `<tr><td>${j + 1}. ${esc(a.name)}</td><td class="n">${num(R.anchors[j].km[i] / 2, 1)} km</td><td class="n">${R.anchors[j].snap > 2000 ? '±' : ''}${Math.round(R.anchors[j].tOut[i])} mnt</td></tr>`).join('');
   const poi = Object.entries(META.poi || {}).filter(([, p]) => p.count).map(([k, p]) => `<tr><td>Ke ${esc(p.label.toLowerCase())}</td><td class="n" colspan="2">${Math.round(m.poi[k])} mnt</td></tr>`).join('');
   const lay = (META.layers || []).map(L => `<tr><td>${esc(L.label)}</td><td class="n" colspan="2">${m.layers[L.key] ?? '-'}${L.unit ? ' ' + esc(L.unit) : ''}</td></tr>`).join('');
   const html = `<b>${esc(AREA[i] || 'Sel')}</b> · skor <b>${Math.round(m.score)}</b>${m.ok ? '' : ' <span style="color:#c00">(lewat batas)</span>'}
@@ -308,7 +308,7 @@ function openPopup(i, lngLat) {
 // ---------- side panel
 function renderAnchors() {
   $('anchors').innerHTML = S.anchors.map((a, i) => {
-    const far = R && R.anchors[i] && R.anchors[i].snap > 2000 ? `<div class="small" style="grid-column:2/5;color:#c2410c">Jalan terdekat ${num(R.anchors[i].snap / 1000, 1)} km: titik di luar jangkauan data, tambah context_km di config.</div>` : '';
+    const far = R && R.anchors[i] && R.anchors[i].snap > 2000 ? `<div class="small" style="grid-column:2/5;color:#c2410c">Di luar jangkauan data jalan (${num(R.anchors[i].snap / 1000, 1)} km dari jalan terdekat). Sisa jarak diperkirakan dari garis lurus x 1,3 pada kecepatan jalan antarkota.</div>` : '';
     return `<div class="anc"><span class="no">${i + 1}</span><input aria-label="Nama titik ${i + 1}" data-a="${i}" data-k="name" value="${esc(a.name)}"><input aria-label="Perjalanan per minggu" type="number" min="0" max="21" step="0.5" data-a="${i}" data-k="freq" value="${a.freq}"><button aria-label="Hapus titik" data-del="${i}" type="button">✕</button>${far}</div>`;
   }).join('') || '<p class="small">Belum ada titik. Cari tempat atau tambah dari peta.</p>';
   $('homeinfo').textContent = S.home ? `Pembanding: ${S.home.name} (kotak hitam di peta).` : 'Belum ada rumah pembanding.';

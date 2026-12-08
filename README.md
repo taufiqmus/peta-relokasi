@@ -128,6 +128,7 @@ Rute Semanu menanjak sekitar 530 m (rute lain sekitar 150 m), jadi sisa galatnya
 ## Model dan batasan
 
 - **Kecepatan:** rata-rata per kelas jalan, tanpa kemacetan real-time. Kalibrasi lewat `speeds`.
+- **Tujuan di luar jangkauan data** (lebih dari 2 km dari jalan di graf, mis. Semarang untuk DIY): sisa jarak dihitung garis lurus × 1,3 pada kecepatan trunk, ditandai ± di popup. Untuk hasil lebih akurat, naikkan `context_km`.
 - **Bensin:** jarak ÷ konsumsi km/L, ditambah bensin tanjakan = massa × g × total tanjakan ÷ (20% × 32 MJ/L).
 - **Energi tubuh:** sekitar 170 kkal/jam naik motor, 120 kkal/jam menyetir.
 - **Perjalanan berantai** (kampus lalu Jogja) belum dimodelkan. Setiap titik dihitung pulang-pergi dari rumah.

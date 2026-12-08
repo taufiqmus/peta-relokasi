@@ -408,7 +408,7 @@ def main():
         "attribution": "© OpenStreetMap contributors" + (" · Copernicus DEM GLO-30" if dem else ""),
     }
     (out / "meta.json").write_text(json.dumps(meta, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    update_index(out.parent, meta)
+    update_index(out.parent)
     log("selesai ->", out)
 
 
@@ -473,12 +473,14 @@ def build_basemap(out, bounds, source, maxzoom=14):
     return None
 
 
-def update_index(data_dir, meta):
-    p = data_dir / "regions.json"
-    idx = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
-    idx = [r for r in idx if r["slug"] != meta["slug"]]
-    idx.append({"slug": meta["slug"], "name": meta["name"], "bbox": meta["bbox"], "built": meta["built"]})
-    p.write_text(json.dumps(sorted(idx, key=lambda r: r["name"]), ensure_ascii=False, indent=1), encoding="utf-8")
+def update_index(data_dir):
+    """Bangun ulang regions.json dari semua <slug>/meta.json, supaya build paralel tidak saling menimpa."""
+    idx = []
+    for f in sorted(Path(data_dir).glob("*/meta.json")):
+        m = json.loads(f.read_text(encoding="utf-8"))
+        idx.append({"slug": m["slug"], "name": m["name"], "bbox": m["bbox"], "built": m["built"]})
+    (Path(data_dir) / "regions.json").write_text(
+        json.dumps(sorted(idx, key=lambda r: r["name"]), ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

@@ -9,5 +9,16 @@
    -7.54116
   ],
   "built": "2026-12-07"
+ },
+ {
+  "slug": "jabodetabek",
+  "name": "Jakarta dan kota sekitarnya",
+  "bbox": [
+   106.55145,
+   -6.46187,
+   107.04247,
+   -6.07407
+  ],
+  "built": "2026-12-08"
  }
 ]

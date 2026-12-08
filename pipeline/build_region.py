@@ -39,6 +39,13 @@ DEFAULT_POI = {
     "worship": {"label": "Tempat ibadah", "tags": {"amenity": ["place_of_worship"]}},
     "school": {"label": "Sekolah", "tags": {"amenity": ["school"]}},
 }
+# simpul perjalanan antarkota: jenis -> tag OSM
+HUB_TAGS = {
+    "stasiun": {"railway": ["station", "halt"]},
+    "bandara": {"aeroway": ["aerodrome"]},
+    "terminal": {"amenity": ["bus_station"]},
+}
+NOT_RAIL = {"subway", "light_rail", "monorail", "funicular", "miniature"}  # bukan kereta antarkota/komuter
 PLACE_RANK = {"city": 1, "town": 2, "suburb": 3, "village": 4, "quarter": 5, "neighbourhood": 6, "hamlet": 7}
 MAIN_FILTER = '["highway"~"motorway|trunk|primary|secondary|tertiary"]'
 
@@ -160,13 +167,18 @@ def load_features(net_poly, cats, osm_file):
         for k, vs in c["tags"].items():
             tags.setdefault(k, set()).update(vs)
     tags.setdefault("place", set()).update(PLACE_RANK)
+    for t in HUB_TAGS.values():
+        for k, vs in t.items():
+            tags.setdefault(k, set()).update(vs)
     tags = {k: sorted(v) for k, v in tags.items()}
+    # poligon disederhanakan (~200 m): poligon admin rinci membuat kueri Overpass ditolak (413)
+    poly = net_poly.simplify(0.002)
     try:
         if osm_file:
-            f = ox.features_from_xml(osm_file, polygon=net_poly, tags=tags)
+            f = ox.features_from_xml(osm_file, polygon=poly, tags=tags)
         else:
-            f = ox.features_from_polygon(net_poly, tags=tags)
-    except Exception as e:  # tidak ada fitur sama sekali
+            f = ox.features_from_polygon(poly, tags=tags)
+    except ox._errors.InsufficientResponseError as e:  # tidak ada fitur sama sekali
         log("fitur kosong:", e)
         return gpd.GeoDataFrame(geometry=[], crs=4326)
     return f
@@ -361,6 +373,7 @@ def main():
             for (_, r), pt in zip(feats[pm].iterrows(), cent[pm]):
                 places.append([str(r["name"]), round(pt.y, 5), round(pt.x, 5), PLACE_RANK[r["place"]]])
     log("nama tempat:", len(places))
+    hubs = load_hubs(feats, snap) if len(feats) else []
 
     # cells.json
     cells_out = {
@@ -387,7 +400,7 @@ def main():
         "currency": cfg.get("currency", {"symbol": "Rp", "locale": "id-ID"}),
         "fuel_price": cfg.get("fuel_price", 10000),  # angka, atau {"motor": .., "mobil": ..}
         "vot": cfg.get("vot", 25000),
-        "poi": poi_meta, "places": places, "layers": layers_meta,
+        "poi": poi_meta, "places": places, "hubs": hubs, "layers": layers_meta,
         "density_kind": dens_kind, "has_elev": dem is not None,
         "scenario": cfg.get("scenario"), "basemap": basemap,
         "counts": {"nodes": len(ids), "edges": int(len(src)), "cells": len(cells)},
@@ -397,6 +410,36 @@ def main():
     (out / "meta.json").write_text(json.dumps(meta, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     update_index(out.parent, meta)
     log("selesai ->", out)
+
+
+def load_hubs(feats, snap):
+    """Simpul antarkota bernama: [nama, jenis, node, lat, lng], satu per nama per jenis."""
+    col = lambda k: feats[k] if k in feats.columns else gpd.pd.Series(None, index=feats.index, dtype=object)
+    name, cent = col("name"), feats.geometry.representative_point()
+    out, seen = [], set()
+    for kind, t in HUB_TAGS.items():
+        m = np.zeros(len(feats), dtype=bool)
+        for k, vs in t.items():
+            m |= col(k).isin(vs).to_numpy()
+        m &= name.notna().to_numpy()
+        if kind == "stasiun":
+            m &= ~col("station").isin(NOT_RAIL).to_numpy()
+        if kind == "bandara":  # hanya bandara berkode IATA (penerbangan komersial)
+            m &= col("iata").notna().to_numpy()
+        if not m.any():
+            log("simpul", kind, 0)
+            continue
+        j, _ = snap(cent[m].y.to_numpy(), cent[m].x.to_numpy())
+        iata = col("iata")[m].tolist()
+        n0 = len(out)
+        for nm, code, node, pt in zip(name[m].tolist(), iata, j, cent[m]):
+            label = f"{nm} ({code})" if kind == "bandara" and isinstance(code, str) else str(nm)
+            if (kind, label) in seen:
+                continue
+            seen.add((kind, label))
+            out.append([label, kind, int(node), round(pt.y, 5), round(pt.x, 5)])
+        log("simpul", kind, len(out) - n0)
+    return sorted(out, key=lambda h: (h[1], h[0]))
 
 
 def build_basemap(out, bounds, source, maxzoom=14):

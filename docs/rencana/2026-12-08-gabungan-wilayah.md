@@ -57,7 +57,7 @@ Tidak ada kombinasi wilayah yang gagal dihitung. Semakin banyak wilayah dan peng
 - Jumlah wilayah yang digabung bebas. Tidak ada asumsi "wilayah utama dan satu tetangga".
 - Tidak ada kode khusus satu wilayah atau satu kombinasi. Wilayah tetap cukup didefinisikan lewat `regions/<slug>.json`.
 - Wilayah yang sudah dibangun tidak perlu dibangun ulang.
-- Membuka satu wilayah saja memberi hasil yang sama persis dengan sekarang.
+- Membuka satu wilayah saja, dengan semua tujuan di dalam data jalannya, memberi hasil yang sama persis dengan sekarang. Bila ada tujuan di luar data, tahap 2 mengganti perkiraan ± dengan rute sungguhan.
 - Tetap gratis dan tanpa server.
 
 **Bukan tujuan (tidak dikerjakan di rencana ini)**

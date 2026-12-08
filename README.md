@@ -87,7 +87,7 @@ Buat `regions/<nama>.json`. Contoh minimal (lihat juga `regions/contoh-bandung.j
 | `density` | Sumber kepadatan penduduk: `{"raster": "path/worldpop.tif"}` atau `{"geojson": ..., "property": ...}`. Tanpa ini dipakai proksi kerapatan persimpangan. |
 | `layers` | Layer tambahan dari GeoJSON poligon: `{"key","label","geojson","property","good":"low"/"high","note"}`. |
 | `admin_names` | GeoJSON berisi nama wilayah administratif, untuk label peringkat. |
-| `scenario` | Titik tujuan dan rumah pembanding bawaan. |
+| `scenario` | Titik tujuan dan rumah pembanding bawaan. Titik antarkota boleh diberi `"mode": "stasiun" / "bandara" / "terminal"`, `"hub"` (sebagian nama simpul, mis. `"Gambir"`), `"wait_min"`, `"leg_min"`, dan `"fare"` (tarif sekali jalan). Contoh: `regions/jabodetabek.json`. |
 | `currency`, `fuel_price` | Simbol mata uang, locale, dan harga BBM per liter. `fuel_price` boleh satu angka atau per kendaraan, mis. `{"motor": 10000, "mobil": 15950}`. |
 | `vot` | Nilai waktu bawaan per jam (default 25000). DIY memakai 16000, sekitar UMK 2026 Kota Yogyakarta dibagi 173 jam kerja per bulan. |
 | `basemap_maxzoom` | Zoom maksimum peta dasar (default 14, otomatis diturunkan bila file > 95 MB). |
@@ -123,7 +123,7 @@ Rute Semanu menanjak sekitar 530 m (rute lain sekitar 150 m), jadi sisa galatnya
 |---|---|
 | `graph.bin` | Header `RGR1`, n, m. Lalu lat/lng ×1e6 (int32), offset CSR (uint32 n+1), target (uint32 m), panjang meter (float32 m), ketinggian (int16 n), kelas jalan (uint8 m). Berarah, jalan satu arah dihormati. |
 | `cells.json` | Per sel H3: node terdekat, jarak snap, ketinggian, kepadatan, nilai layer. |
-| `meta.json` | Kecepatan per kelas, node POI per kategori, nama tempat, layer, skenario, atribusi. |
+| `meta.json` | Kecepatan per kelas, node POI per kategori, nama tempat, simpul antarkota (`hubs`: nama, jenis, node, lat, lng), layer, skenario, atribusi. |
 
 ## Model dan batasan
 
@@ -131,6 +131,7 @@ Rute Semanu menanjak sekitar 530 m (rute lain sekitar 150 m), jadi sisa galatnya
 - **Tujuan di luar jangkauan data** (lebih dari 2 km dari jalan di graf, mis. Semarang untuk DIY): sisa jarak dihitung garis lurus × 1,3 pada kecepatan trunk, ditandai ± di popup. Untuk hasil lebih akurat, naikkan `context_km`.
 - **Bensin:** jarak ÷ konsumsi km/L, ditambah bensin tanjakan = massa × g × total tanjakan ÷ (20% × 32 MJ/L).
 - **Energi tubuh:** sekitar 170 kkal/jam naik motor, 120 kkal/jam menyetir.
+- **Tujuan antarkota lewat simpul:** stasiun kereta (`railway=station/halt`, tanpa MRT/LRT), bandara berkode IATA, dan terminal bus (`amenity=bus_station`) dari OSM. Jalan dari rumah ke simpul dirutekan di peta; waktu tunggu, lama perjalanan, dan tarif diisi pengguna. Bensin, servis, dan energi tubuh hanya dihitung untuk bagian jalan.
 - **Perjalanan berantai** (kampus lalu Jogja) belum dimodelkan. Setiap titik dihitung pulang-pergi dari rumah.
 - **Layer DIY** (`regions/diy/kapanewon_diy.geojson`):
   - batas wilayah dan kepadatan penduduk 2022: data BPS

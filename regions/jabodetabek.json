@@ -1,0 +1,24 @@
+{
+  "slug": "jabodetabek",
+  "name": "Jakarta dan kota sekitarnya",
+  "area": { "place": [
+    "Jakarta Pusat, Indonesia", "Jakarta Utara, Indonesia", "Jakarta Barat, Indonesia", "Jakarta Selatan, Indonesia", "Jakarta Timur, Indonesia",
+    "Kota Depok, Indonesia", "Kota Bekasi, Indonesia", "Kota Tangerang, Indonesia", "Kota Tangerang Selatan, Indonesia"
+  ] },
+  "h3_res": 8,
+  "buffer_km": 3,
+  "context_km": 10,
+  "currency": { "symbol": "Rp", "locale": "id-ID" },
+  "fuel_price": { "motor": 10000, "mobil": 15950 },
+  "vot": 33000,
+  "scenario": {
+    "name": "Contoh: kantor di Sudirman, rutin ke Semarang, Yogyakarta, dan Surabaya",
+    "home": { "name": "Rumah sekarang (contoh: Kota Bekasi)", "lat": -6.24187, "lng": 106.99990 },
+    "anchors": [
+      { "name": "Kantor (contoh: SCBD Sudirman)", "lat": -6.22228, "lng": 106.80921, "freq": 2 },
+      { "name": "Semarang (kereta, contoh)", "lat": -6.96445, "lng": 110.42786, "freq": 1, "mode": "stasiun", "hub": "Gambir", "wait_min": 30, "leg_min": 330, "fare": 450000 },
+      { "name": "Yogyakarta (kereta, contoh)", "lat": -7.78967, "lng": 110.36318, "freq": 1, "mode": "stasiun", "hub": "Gambir", "wait_min": 30, "leg_min": 400, "fare": 500000 },
+      { "name": "Surabaya (pesawat, contoh)", "lat": -7.26239, "lng": 112.73901, "freq": 1, "mode": "bandara", "hub": "Soekarno", "wait_min": 90, "leg_min": 90, "fare": 1200000 }
+    ]
+  }
+}

@@ -42,6 +42,13 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .side{border-left:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 160px)}
 @media(max-width:900px){.side{border-left:0;max-height:none}}
 .side h2{font-size:17px;margin:20px 0 8px}.side h2:first-child{margin-top:0}
+.sec{margin:0;border-bottom:1px solid var(--line);padding-bottom:10px}
+.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding-top:6px}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::after{content:"\25BE";color:var(--mut);font-size:18px;transition:transform .15s}
+.sec:not([open])>summary::after{transform:rotate(-90deg)}
+.sec:not([open]){padding-bottom:0}
+.side .sec>summary h2{margin:0}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .seg button,.btn{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}

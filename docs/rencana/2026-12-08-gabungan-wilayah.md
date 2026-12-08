@@ -273,7 +273,7 @@ Tahap 1:
 - `#diy` memberi "Area teratas" yang sama persis dengan sebelum perubahan.
 - Uji otomatis: rute lintas dua graf sintetis yang digabung sama dengan rute di graf yang dibangun utuh.
 - `#diy+<tetangga>`: sel di wilayah tetangga ikut diperingkat. Popup sel tetangga menampilkan waktu ke titik tujuan di DIY tanpa tanda ±.
-- Angka pembanding dari uji 5.1: Tugu Yogyakarta (-7.78297, 110.36708) ke titik (-7.7200, 110.6200) di Klaten, motor. Dengan tabel kecepatan bawaan pipeline: 46,0 menit. Dengan tabel DIY yang dikalibrasi (yang dipakai situs menurut 5.3): sekitar 55 menit (46,0 dibagi 0,843). Skrip ujinya belum ada di repo; di tahap 1 dipindahkan ke `tools/` supaya bisa diulang.
+- Angka pembanding dari uji 5.1: Tugu Yogyakarta (-7.78297, 110.36708) ke titik (-7.7200, 110.6200) di Klaten, motor. Dengan tabel kecepatan bawaan pipeline: 46,0 menit. Dengan tabel DIY yang dikalibrasi (yang dipakai situs menurut 5.3): sekitar 55 menit (46,0 dibagi 0,843). Skrip ujinya ada di `docs/rencana/spike_jahit.py`; di tahap 1 dirapikan ke `tools/` supaya bisa diulang.
 - `#diy+jabodetabek` (belum tersambung): tetap terhitung, pasangan lintas wilayah bertanda ±, panel menyebut keduanya belum tersambung.
 - Membuang wilayah dari daftar tidak mengubah titik tujuan.
 - Teks UI berbahasa Indonesia, tanpa em-dash, tanpa kode khusus satu wilayah.

@@ -8,6 +8,23 @@ const STOPS_L = ['#f6f3e8', '#e9dca8', '#9fd3c1', '#2a9d8f', '#0b6e78', '#083a4a
 const STOPS_D = ['#1a2026', '#2d3e45', '#2f6e6e', '#3aa59a', '#9fe0c8', '#f3f7d9'];
 // harga BBM bawaan per kendaraan; meta.fuel_price boleh angka atau {motor, mobil}
 const fuelFor = v => { const f = META.fuel_price; return (f && typeof f === 'object' ? f[v] ?? f.motor : f) || 10000; };
+// tujuan antarkota lewat simpul (meta.hubs: [nama, jenis, node, lat, lng]); jalan ke simpul dirutekan worker
+const MODES = { jalan: 'Jalan raya langsung', stasiun: 'Kereta (lewat stasiun)', bandara: 'Pesawat (lewat bandara)', terminal: 'Bus (lewat terminal)' };
+const WAIT = { stasiun: 30, bandara: 90, terminal: 30 };
+const hubsOf = kind => (META.hubs || []).filter(h => h[1] === kind);
+const hubObj = h => ({ name: h[0], lat: h[3], lng: h[4] });
+function findHub(kind, name) {
+  const L = hubsOf(kind); if (!L.length) return null;
+  const n = String(name || '').toLowerCase();
+  const h = n && (L.find(x => x[0].toLowerCase() === n) || L.find(x => x[0].toLowerCase().includes(n)));
+  if (h) return hubObj(h);
+  const [w, s, e, nn] = META.bbox, cy = (s + nn) / 2, cx = (w + e) / 2; // bawaan: simpul terdekat ke tengah wilayah
+  const d = x => (x[3] - cy) ** 2 + (x[4] - cx) ** 2;
+  const pref = kind === 'terminal' ? L.filter(x => /terminal/i.test(x[0])) : []; // amenity=bus_station juga dipakai untuk halte dan pool
+  return hubObj((pref.length ? pref : L).reduce((b, x) => d(x) < d(b) ? x : b));
+}
+const transit = a => !!(a.mode && a.mode !== 'jalan' && a.hub);
+const leg = a => transit(a) ? { min: (+a.wait || 0) + (+a.legMin || 0), fare: +a.fare || 0 } : { min: 0, fare: 0 };
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 
 let REG = null, META = null, CELLS = null, FEATS = null, AREA = null, map = null, worker = null, pmProto = null;
@@ -51,7 +68,11 @@ function defaults() {
   const w = {}, on = {};
   for (const [k, , d] of factorList()) { w[k] = d; on[k] = true; }
   return {
-    anchors: (sc.anchors || []).map(a => ({ name: a.name, lat: a.lat, lng: a.lng, freq: a.freq ?? 1 })),
+    anchors: (sc.anchors || []).map(a => {
+      const o = { name: a.name, lat: a.lat, lng: a.lng, freq: a.freq ?? 1 };
+      if (a.mode && a.mode !== 'jalan') Object.assign(o, { mode: a.mode, hub: findHub(a.mode, a.hub), wait: a.wait_min ?? WAIT[a.mode], legMin: a.leg_min ?? 0, fare: a.fare ?? 0 });
+      return o;
+    }),
     home: sc.home ? { ...sc.home } : null, veh: 'motor', kmpl: 45, fuel: fuelFor('motor'), mpk: 200,
     vot: META.vot || 25000, maxmin: 60, tol: 8, vibe: 35, w, on,
   };
@@ -102,6 +123,7 @@ function renderAbout() {
   $('about').innerHTML = `<p>Rute dihitung di browser dengan algoritma Dijkstra di atas jaringan jalan OpenStreetMap. Kecepatan rata-rata per kelas jalan (km/jam) dapat diubah di config wilayah. Tidak memperhitungkan kemacetan real-time.</p>
   <p>Kepadatan: ${META.density_kind === 'pop' ? 'data penduduk' : 'perkiraan dari kerapatan persimpangan jalan (bukan jumlah penduduk)'}. Ketinggian: ${META.has_elev ? 'Copernicus DEM 30 m' : 'tidak tersedia'}.</p>
   <p>Bensin tanjakan = massa x g x tanjakan / (20% x 32 MJ/L). Energi tubuh sekitar 170 kkal/jam bermotor, 120 kkal/jam menyetir. Perjalanan berantai belum dimodelkan.</p>
+  <p>Tujuan antarkota bisa lewat stasiun, bandara, atau terminal: jalan ke simpul dihitung di peta, lalu ditambah waktu tunggu, lama perjalanan, dan tarif yang kamu isi. Bensin dan energi tubuh hanya dihitung untuk bagian jalan.</p>
   ${L ? `<p>Layer tambahan:</p><ul>${L}</ul>` : ''}<p>${esc(META.attribution)}</p>`;
 }
 
@@ -179,7 +201,7 @@ async function route() {
   try {
     const sp = META.speeds[S.veh]; const speeds = META.classes.map(c => sp[c] ?? 0);
     const poi = {}; for (const [k, p] of Object.entries(META.poi || {})) if (p.count) poi[k] = p.nodes;
-    const anchors = S.anchors.filter(a => a.freq > 0 || true).map(a => ({ lat: a.lat, lng: a.lng }));
+    const anchors = S.anchors.map(a => transit(a) ? { lat: a.hub.lat, lng: a.hub.lng } : { lat: a.lat, lng: a.lng });
     R = await call({ type: 'route', speeds, anchors, poi, home: S.home, farSpeed: sp.trunk });
     computeMetrics(); draw(); renderAnchors();
   } catch (e) { console.error(e); $('finding').textContent = 'Gagal menghitung rute'; $('sub').textContent = String(e.message || e); }
@@ -188,11 +210,14 @@ async function route() {
 }
 
 function metricsAt(get) { // get(kind, anchorIdx) -> nilai untuk satu lokasi
-  const V = VEH[S.veh]; let km = 0, h = 0, climb = 0;
-  S.anchors.forEach((a, j) => { km += a.freq * get('km', j); h += a.freq * get('tRT', j) / 60; climb += a.freq * get('climb', j); });
+  const V = VEH[S.veh]; let km = 0, h = 0, hRoad = 0, climb = 0, fare = 0;
+  S.anchors.forEach((a, j) => {
+    const x = leg(a), rt = get('tRT', j); // km, bensin, dan energi hanya bagian jalan; jam dan biaya ikut perjalanan utama
+    km += a.freq * get('km', j); hRoad += a.freq * rt / 60; h += a.freq * (rt + 2 * x.min) / 60; fare += a.freq * 2 * x.fare; climb += a.freq * get('climb', j);
+  });
   const climbL = climb * V.mass * 9.81 / (0.2 * 32e6), L = km / Math.max(1, S.kmpl) + climbL;
-  const week = L * S.fuel + km * S.mpk;
-  return { km, h, climbL, L, cost: week * 4.33, timeCost: h * 4.33 * S.vot, kcal: h * V.kcal, t1: S.anchors.length ? get('tOut', 0) : 0 };
+  const week = L * S.fuel + km * S.mpk + fare;
+  return { km, h, climbL, L, fare, cost: week * 4.33, timeCost: h * 4.33 * S.vot, kcal: hRoad * V.kcal, t1: S.anchors.length ? get('tOut', 0) + leg(S.anchors[0]).min : 0 };
 }
 
 function computeMetrics() {
@@ -290,12 +315,16 @@ function draw() {
 
 function openPopup(i, lngLat) {
   const m = M[i]; if (!m) return;
-  const rows = S.anchors.map((a, j) => `<tr><td>${j + 1}. ${esc(a.name)}</td><td class="n">${num(R.anchors[j].km[i] / 2, 1)} km</td><td class="n">${R.anchors[j].snap > 2000 ? '±' : ''}${Math.round(R.anchors[j].tOut[i])} mnt</td></tr>`).join('');
+  const rows = S.anchors.map((a, j) => {
+    const x = leg(a), via = transit(a) ? `<div style="font-size:12px;color:#5b6670">jalan ke ${esc(a.hub.name)}, lalu ${Math.round(x.min)} mnt${x.fare ? ', ' + esc(moneyK(x.fare)) : ''}</div>` : '';
+    return `<tr><td>${j + 1}. ${esc(a.name)}${via}</td><td class="n">${num(R.anchors[j].km[i] / 2, 1)} km</td><td class="n">${R.anchors[j].snap > 2000 ? '±' : ''}${Math.round(R.anchors[j].tOut[i] + x.min)} mnt</td></tr>`;
+  }).join('');
   const poi = Object.entries(META.poi || {}).filter(([, p]) => p.count).map(([k, p]) => `<tr><td>Ke ${esc(p.label.toLowerCase())}</td><td class="n" colspan="2">${Math.round(m.poi[k])} mnt</td></tr>`).join('');
   const lay = (META.layers || []).map(L => `<tr><td>${esc(L.label)}</td><td class="n" colspan="2">${m.layers[L.key] ?? '-'}${L.unit ? ' ' + esc(L.unit) : ''}</td></tr>`).join('');
   const html = `<b>${esc(AREA[i] || 'Sel')}</b> · skor <b>${Math.round(m.score)}</b>${m.ok ? '' : ' <span style="color:#c00">(lewat batas)</span>'}
    <table><tr><td><b>Tujuan</b></td><td class="n">sekali jalan</td><td class="n"></td></tr>${rows}</table>
    <table><tr><td>Jarak per minggu</td><td class="n" colspan="2">${num(m.km)} km</td></tr><tr><td>Bensin per minggu</td><td class="n" colspan="2">${num(m.L, 1)} L (tanjakan ${num(m.climbL, 2)} L)</td></tr>
+   ${m.fare ? `<tr><td>Tiket per minggu</td><td class="n" colspan="2">${esc(money(m.fare))}</td></tr>` : ''}
    <tr><td>Transport per bulan</td><td class="n" colspan="2">${esc(money(m.cost))}</td></tr><tr><td>Nilai waktu per bulan</td><td class="n" colspan="2">${esc(money(m.timeCost))}</td></tr>
    <tr><td>Energi tubuh per minggu</td><td class="n" colspan="2">${num(m.kcal)} kkal</td></tr>${poi}
    <tr><td>${META.density_kind === 'pop' ? 'Kepadatan' : 'Kerapatan jalan'}</td><td class="n" colspan="2">${num(m.dens)}/km²</td></tr>
@@ -309,10 +338,22 @@ function openPopup(i, lngLat) {
 function renderAnchors() {
   $('anchors').innerHTML = S.anchors.map((a, i) => {
     const far = R && R.anchors[i] && R.anchors[i].snap > 2000 ? `<div class="small" style="grid-column:2/5;color:#c2410c">Di luar jangkauan data jalan (${num(R.anchors[i].snap / 1000, 1)} km dari jalan terdekat). Sisa jarak diperkirakan dari garis lurus x 1,3 pada kecepatan jalan antarkota.</div>` : '';
-    return `<div class="anc"><span class="no">${i + 1}</span><input aria-label="Nama titik ${i + 1}" data-a="${i}" data-k="name" value="${esc(a.name)}"><input aria-label="Perjalanan per minggu" type="number" min="0" max="21" step="0.5" data-a="${i}" data-k="freq" value="${a.freq}"><button aria-label="Hapus titik" data-del="${i}" type="button">✕</button>${far}</div>`;
+    return `<div class="anc"><span class="no">${i + 1}</span><input aria-label="Nama titik ${i + 1}" data-a="${i}" data-k="name" value="${esc(a.name)}"><input aria-label="Perjalanan per minggu" type="number" min="0" max="21" step="0.5" data-a="${i}" data-k="freq" value="${a.freq}"><button aria-label="Hapus titik" data-del="${i}" type="button">✕</button>${viaHtml(a, i)}${transit(a) ? '' : far}</div>`;
   }).join('') || '<p class="small">Belum ada titik. Cari tempat atau tambah dari peta.</p>';
   $('homeinfo').textContent = S.home ? `Pembanding: ${S.home.name} (kotak hitam di peta).` : 'Belum ada rumah pembanding.';
   if (map && map.isStyleLoaded()) renderMarkers();
+}
+function viaHtml(a, i) {
+  if (!(META.hubs || []).length) return '';
+  const mode = transit(a) ? a.mode : 'jalan';
+  const opt = Object.entries(MODES).map(([k, t]) => `<option value="${k}"${k === mode ? ' selected' : ''}${k !== 'jalan' && !hubsOf(k).length ? ' disabled' : ''}>${esc(t)}</option>`).join('');
+  let h = `<div class="via"><select aria-label="Cara ke titik ${i + 1}" data-a="${i}" data-k="mode">${opt}</select>`;
+  if (mode !== 'jalan') {
+    h += `<select aria-label="Berangkat dari" data-a="${i}" data-k="hub">${hubsOf(mode).map(x => `<option${x[0] === a.hub.name ? ' selected' : ''}>${esc(x[0])}</option>`).join('')}</select>`
+      + [['wait', 'Tunggu (mnt)', 5], ['legMin', 'Perjalanan (mnt)', 5], ['fare', 'Tarif sekali jalan', 1000]]
+        .map(([k, t, st]) => `<label>${t}<input type="number" min="0" step="${st}" data-a="${i}" data-k="${k}" value="${+a[k] || 0}"></label>`).join('');
+  }
+  return h + '</div>';
 }
 function syncInputs() {
   for (const k of ['kmpl', 'fuel', 'mpk', 'vot', 'maxmin', 'tol', 'vibe']) $(k).value = S[k];
@@ -355,10 +396,16 @@ $('results').onclick = e => {
 };
 $('anchors').addEventListener('input', e => {
   const a = e.target.dataset.a; if (a == null) return; const k = e.target.dataset.k;
-  if (k === 'freq') { S.anchors[a].freq = Math.max(0, +e.target.value || 0); computeMetrics(); draw(); save(); }
+  if (k === 'mode' || k === 'hub') return; // ditangani event change
+  if (['freq', 'wait', 'legMin', 'fare'].includes(k)) { S.anchors[a][k] = Math.max(0, +e.target.value || 0); if (R) { computeMetrics(); draw(); } save(); }
   else { S.anchors[a].name = e.target.value; save(); }
 });
-$('anchors').addEventListener('change', e => { if (e.target.dataset.k === 'name') renderMarkers(); });
+$('anchors').addEventListener('change', e => {
+  const i = e.target.dataset.a, k = e.target.dataset.k; if (i == null) return; const a = S.anchors[i];
+  if (k === 'name') renderMarkers();
+  else if (k === 'mode') { const m = e.target.value; Object.assign(a, m === 'jalan' ? { mode: 'jalan' } : { mode: m, hub: findHub(m), wait: WAIT[m], legMin: 0, fare: 0 }); renderAnchors(); route(); }
+  else if (k === 'hub') { a.hub = findHub(a.mode, e.target.value); route(); }
+});
 $('anchors').addEventListener('click', e => { const d = e.target.dataset.del; if (d == null) return; S.anchors.splice(+d, 1); renderAnchors(); route(); });
 $('addbtn').onclick = () => { adding = 'anchor'; $('addhint').textContent = 'Ketuk peta untuk menaruh titik tujuan'; $('addhint').style.display = 'block'; $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 $('homebtn').onclick = () => { adding = 'home'; $('addhint').textContent = 'Ketuk peta untuk menaruh rumah sekarang'; $('addhint').style.display = 'block'; $('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); };

@@ -32,3 +32,6 @@ Baca README.md dulu. Ringkasan aturan dan jebakan yang sudah ditemui:
 - `speeds` di config dibaca saat build dan disalin ke `meta.json`. Setelah mengubah `speeds`, build ulang. Build lokal tanpa `--basemap` menulis `"basemap": null`.
 - Kalibrasi kecepatan: `tools/kalibrasi.py regions/<slug>.json --fit` memakai kunci `calibration` di config.
 - Push yang mengubah `.github/workflows/` butuh token gh ber-scope `workflow` (sudah diberikan).
+- Area gabungan banyak kota (mis. `regions/jabodetabek.json`, `area.place` berupa list) membuat kueri fitur Overpass ditolak (413) bila poligon tidak disederhanakan; pipeline sudah menyederhanakannya.
+- Beberapa wilayah boleh dibangun paralel lewat workflow: `site/data/regions.json` disusun ulang dari semua `meta.json`.
+- Tujuan antarkota: `meta.hubs` (stasiun, bandara IATA, terminal). Wilayah lama perlu build ulang agar pilihan moda muncul.
